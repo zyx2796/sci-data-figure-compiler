@@ -1,0 +1,104 @@
+# 运行必需的脚本、资源与依赖
+# 本 Skill 只由 UTF-8 文本文件构成：19 个文件，合计 215 KB，无二进制、无软链接。
+
+name: sci-data-figure-compiler
+version: "1.0.0"
+generated_by: "figlib 1.0.0"
+
+files:
+  - path: SKILL.md
+    role: 调用契约：触发条件、三条命令、规格字段表、硬规则、检查项与修法、降级行为
+    bytes: 9094
+  - path: README.md
+    role: 使用与方法说明：架构、安装、支持的图型与数据形态、检查项、限制、自查
+    bytes: 7011
+  - path: TEST_RESULTS.md
+    role: 自检真实输出（完整后端 24 项 / 纯标准库 23 项）与开发中修掉的 15 类缺陷
+    bytes: 5586
+  - path: examples/minimal_example.md
+    role: 一组完整输入 + 三条命令 + 实测产出（明确标注为示例）
+    bytes: 5071
+  - path: resources/scan_inputs.py
+    role: 读 /input，产出 inputs.json / materials.json / TASK_PLAN.md
+    bytes: 8016
+  - path: resources/render.py
+    role: 主流程：规格 + 数据 → 图 + checks.json + mark_map；退出码 0/2/3
+    bytes: 11764
+  - path: resources/finalize.py
+    role: 绑定 output_contract 字段，写 result.json / REPORT.md / EVIDENCE.csv
+    bytes: 15665
+  - path: resources/traced.py
+    role: 反查 CLI：行号 / 数值 / 图元 三向查询
+    bytes: 3422
+  - path: resources/selftest.py
+    role: 24 项真跑断言（无 matplotlib 时自动收窄为 23 项）
+    bytes: 19663
+  - path: resources/figlib/__init__.py
+    role: 版本号；导入时不引入任何第三方库
+    bytes: 340
+  - path: resources/figlib/tabular.py
+    role: 读 csv/tsv/xlsx/json；单位拆分；`mean ± sd` 单元格解析；缺失值判定
+    bytes: 13485
+  - path: resources/figlib/spec.py
+    role: 规格归一化（不抛异常）、期刊预设、调色板、类型修正记录
+    bytes: 12933
+  - path: resources/figlib/model.py
+    role: 数据 → 图元，保留行号、原始单元格、聚合方式与 n
+    bytes: 20401
+  - path: resources/figlib/layout.py
+    role: 面板网格、坐标范围、按文字实测预留的边距、刻度决策
+    bytes: 12753
+  - path: resources/figlib/mplout.py
+    role: matplotlib 绘制与导出（SVG/PDF/PNG/EPS/TIFF）、渲染后实测溢出与重叠
+    bytes: 26976
+  - path: resources/figlib/svgout.py
+    role: 零依赖 SVG 兜底渲染器（无 matplotlib 时使用）
+    bytes: 13119
+  - path: resources/figlib/validate.py
+    role: 29 项阻断检查 + 3 项提示，分为语义 / 几何 / 导出三组
+    bytes: 22584
+  - path: resources/figlib/fonts.py
+    role: 字体发现；用 fontTools 逐字验证字形覆盖，避免中文变方框
+    bytes: 8599
+  - path: resources/figlib/geom.py
+    role: 文本度量（em 宽度表 + CJK 全角判定），用于边距与溢出计算
+    bytes: 3933
+
+runtime:
+  python: ">=3.8"
+  import_time_dependencies: []          # 读表、建模、校验不依赖任何第三方库
+  recommended:
+    matplotlib: ">=3.6"                 # 完整后端；缺失时自动降级为 SVG
+    fontTools: ">=4.0"                  # 字形覆盖验证；缺失时按家族名选择并标注未验证
+  optional:
+    pillow: ">=9.0"                     # 仅 TIFF 导出需要
+  install: "pip install matplotlib fonttools pillow"
+  fonts:
+    auto_discovery: ["matplotlib 字体表", "fc-list", "/usr/share/fonts", "C:/Windows/Fonts"]
+    override_env: DIAG_FONT
+    verification: "fontTools.ttLib.TTFont.getBestCmap() 逐字检查，不靠字体名判断"
+
+inputs:
+  expected:
+    - /input/case.json         # case_id 与 output_contract
+    - /input/task.md           # 任务书
+    - 数据表（csv/tsv/xlsx/json，可多张）
+    - 可选 PDF（scan_inputs.py 会抽文本，PyMuPDF 可用时）
+  data_formats: [".csv", ".tsv", ".txt", ".dat", ".tab", ".xlsx", ".xlsm", ".json"]
+
+outputs:
+  - figure.svg                 # 可编辑文字、按面板分组、组 id 唯一
+  - figure.pdf                 # TrueType 子集嵌入，文字可选中
+  - figure.png                 # 按声明 dpi，像素数可校验
+  - figure.eps / figure.tiff   # 仅在规格声明时生成
+  - result.json                # case_id、合同字段、status、uncertainty、change_record
+  - EVIDENCE.csv               # 每个图元：数值、误差、n、源行号、源单元格
+  - REPORT.md                  # 人读报告
+  - work/mark_map.json|csv     # 图元 ↔ 数据 的双向映射
+  - work/checks.json           # 32 项检查明细
+
+limits:
+  - 不做统计检验，只画数据；显著性标记由作者声明并校验其指向
+  - 不能从位图反推原始数值
+  - 色彩空间固定 RGB；CMYK 需导出后另行转换
+  - 无 matplotlib 时只出 SVG，PDF/PNG 在结果中如实标为未落实
